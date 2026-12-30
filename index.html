@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vélos Metz GPS</title>
+<meta name="description" content="La distance entre toi et chaque station de vélos GraouLib' à Metz, en direct.">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#0d0d0c);--card:light-dark(#fff,#1a1a18);--ink:light-dark(#111,#f2f0ea);--mute:light-dark(#57554f,#b0ada4);--line:light-dark(#dcd9d0,#33322e);--jau:#f0c02c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,sans-serif}
+main{max-width:620px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active,a:active{opacity:.7}
+:focus-visible{outline:3px solid var(--jau);outline-offset:2px}
+.top{background:#111;color:#fff;border-radius:24px;padding:20px}
+h1{font-size:1rem;font-weight:600;color:#d3cfc4}
+.near h2{font-size:1.5rem;line-height:1.15;font-weight:700;letter-spacing:-.01em;margin-top:12px}
+.big{font-size:clamp(3.2rem,18vw,5rem);line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--jau);margin-top:6px}
+.near .sub{color:#d3cfc4;margin-top:8px}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:16px;border:0;border-radius:14px;background:var(--jau);color:#111;font-weight:700;font-size:1.06rem;text-decoration:none;cursor:pointer}
+.gps{display:flex;gap:8px;align-items:center;font-size:.94rem;color:#d3cfc4;margin-top:14px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:#8a877e}.dot.ok{background:#5fd38a}.dot.mid{background:var(--jau)}
+#msg{margin-top:12px;color:#fff}
+#q{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin:16px 0 4px}
+h3.sec{font-size:1.15rem;margin:18px 0 8px}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+li{display:flex;align-items:center;border-top:1px solid var(--line)}li:first-child{border-top:0}
+.star{flex:none;width:48px;height:64px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.star svg{width:22px;height:22px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}
+.star[aria-pressed=true] svg{fill:var(--jau);stroke:light-dark(#8a6a00,var(--jau))}
+li a{flex:1;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px 10px 0;color:inherit;text-decoration:none}
+li a div{flex:1}li b{display:block;font-weight:600;line-height:1.25}
+li span{color:var(--mute);font-size:.94rem}
+li strong{flex:none;font-size:1.2rem;font-weight:700;font-variant-numeric:tabular-nums}
+.vide{padding:16px;color:var(--mute)}
+.foot{font-size:.88rem;color:var(--mute);margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Vélos Metz, depuis ma position</h1>
+    <div class="near" id="near" hidden><h2 id="nn"></h2><p class="big" id="nd"></p><p class="sub" id="ns"></p><a class="go" id="ng" target="_blank" rel="noopener">M'y emmener à pied</a></div>
+    <p id="msg">Active ta position pour voir à combien de mètres tu es de chaque station.</p>
+    <button type="button" class="go" id="on">Activer ma position</button>
+    <p class="gps" id="gps" hidden><i class="dot" id="dot"></i><span id="acc"></span></p>
+  </header>
+  <input id="q" type="search" placeholder="Chercher une station" aria-label="Chercher une station" autocomplete="off">
+  <section id="favs" hidden><h3 class="sec">Mes stations</h3><ul id="fl"></ul></section>
+  <section><h3 class="sec" id="lt">Toutes les stations</h3><ul id="list"></ul><p class="vide" id="none" hidden>Aucune station ne porte ce nom.</p></section>
+  <p class="foot">Distances à vol d'oiseau : par les rues, compte un peu plus. Ta position reste sur ton téléphone, elle n'est envoyée nulle part par cette page. Stations relevées le 26 décembre 2026 dans le flux public GBFS de Metz (licence ODbL). Page non officielle.</p>
+</main>
+<script>
+{
+// [nom, latitude, longitude]
+const D=[["Agora",49.13641,6.16575],["Amphithéâtre",49.10455,6.18247],["Arsenal République",49.11609,6.1722],["BAM",49.11561,6.22537],["Baron Dufour",49.1332,6.15588],["Basse seille",49.12029,6.18374],["Belletanche",49.1097,6.20873],["Bouchotte",49.09271,6.18213],["Bourdon",49.0745,6.18673],["CHR Mercy",49.08457,6.24284],["Camille Hocquard",49.11153,6.18494],["Cathédrale",49.12022,6.17671],["Chemin Noir",49.12922,6.16057],["Coislin",49.115,6.17936],["Colson",49.0904,6.16637],["Costes Bellonte",49.08219,6.1515],["Coteaux de la seille",49.09766,6.18951],["Cuvion",49.09312,6.24363],["Forêt des ponts",49.13591,6.15806],["François Arago",49.10055,6.22415],["Gare Arènes",49.1074,6.17768],["Gare Charles de Gaulle",49.11036,6.17659],["Gare Metz-Nord",49.13671,6.16819],["Gare Pompidou",49.10853,6.17974],["Grandes Ecoles",49.09346,6.23046],["Henri II",49.12151,6.15042],["Jardin Blory",49.08579,6.16163],["Les Vignes",49.12993,6.14556],["Lizé",49.09362,6.15688],["Mairie de quartier Bellecroix",49.1219,6.19601],["Marly hôtel de ville",49.06019,6.15404],["Mesoyers",49.0935,6.1294],["Metman",49.12028,6.21054],["Montigny piscine",49.09107,6.14379],["Nation",49.10095,6.15475],["Paul Claudel",49.10089,6.19831],["Peltre Gare",49.07417,6.22189],["Piscine Lothaire",49.10059,6.1869],["Place Durutte",49.11271,6.20287],["Plan d'eau",49.11684,6.16727],["Pontiffroy",49.12434,6.177],["Porte des Allemands",49.11741,6.18624],["Robert Schuman",49.11461,6.13652],["Roi Albert",49.10988,6.19949],["Roi George",49.11042,6.16907],["Saint Livier",49.10035,6.17284],["Saint-Symphorien",49.11363,6.15552],["Saint-Victor",49.09818,6.14724],["Saint-Vincent",49.124,6.17243],["Sainte-Thérèse",49.10687,6.1672],["Saulcy Crous",49.12022,6.15967],["Sente à My",49.10308,6.17748],["Solidarité",49.10687,6.22146],["Université Bridoux",49.1142,6.21212],["Université Saulcy",49.12003,6.1672],["Woippy Gare",49.14853,6.15521],["Woippy Hôtel de Ville",49.1514,6.1501],["Zollinger",49.12397,6.15206]];
+const GBFS='https://gbfs.graoulib.fifteen.eu/gbfs/2.2/metz/en/';
+const $=id=>document.getElementById(id);
+const sans=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'-]/g,' ');
+const R=Math.PI/180;
+const meters=(a,b)=>{const s=Math.sin((b.lat-a.lat)*R/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lon-a.lon)*R/2)**2;return 12742000*Math.asin(Math.sqrt(s))};
+const cap=(a,b)=>(Math.atan2((b.lon-a.lon)*Math.cos(a.lat*R),b.lat-a.lat)/R+360)%360;
+const DIR=['au nord','au nord-est',"à l'est",'au sud-est','au sud','au sud-ouest',"à l'ouest",'au nord-ouest'];
+const fmt=m=>m<995?Math.round(m/10)*10+' m':m<99950?(m/1000).toFixed(m<9995?2:1).replace('.',',')+' km':Math.round(m/1000)+' km';
+let fav=new Set(['Université Saulcy','Amphithéâtre']);
+try{const f=JSON.parse(localStorage.getItem('velos-fav'));if(Array.isArray(f))fav=new Set(f)}catch(e){}
+let me=null,watch=null,seen=0;
+
+const S=D.map(([n,lat,lon])=>{
+  const li=document.createElement('li');
+  li.innerHTML='<button type="button" class="star"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></svg></button><a target="_blank" rel="noopener"><div><b></b><span></span></div><strong></strong></a>';
+  const s={n,lat,lon,li,star:li.querySelector('.star'),sub:li.querySelector('span'),dist:li.querySelector('strong'),bikes:null,m:null};
+  li.querySelector('b').textContent=n;
+  // Sans point de départ, Google Maps part de la position du téléphone.
+  s.url=`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`;
+  li.querySelector('a').href=s.url;
+  s.star.onclick=()=>{fav.has(n)?fav.delete(n):fav.add(n);try{localStorage.setItem('velos-fav',JSON.stringify([...fav]))}catch(e){}draw()};
+  return s});
+
+// Ne déplace les lignes que si l'ordre change, pour ne pas faire sauter la liste sous le doigt.
+const fill=(ul,rows)=>{if(rows.length!==ul.children.length||rows.some((s,i)=>ul.children[i]!==s.li))ul.replaceChildren(...rows.map(s=>s.li))};
+const bikes=s=>s.bikes==null?'':s.bikes+' vélo'+(s.bikes>1?'s':'');
+function draw(){
+  for(const s of S){
+    s.m=me?meters(me,s):null;
+    s.dist.textContent=me?fmt(s.m):'';
+    s.sub.textContent=[me?DIR[Math.round(cap(me,s)/45)%8]:'',bikes(s)].filter(Boolean).join(', ');
+    const f=fav.has(s.n);s.star.setAttribute('aria-pressed',f);s.star.setAttribute('aria-label',(f?'Retirer ':'Ajouter ')+s.n+(f?' de':' à')+' mes stations');
+  }
+  const all=[...S].sort((a,b)=>me?a.m-b.m:a.n.localeCompare(b.n,'fr')),q=sans($('q').value.trim());
+  const f=q?[]:all.filter(s=>fav.has(s.n)),l=q?all.filter(s=>sans(s.n).includes(q)):all.filter(s=>!fav.has(s.n));
+  fill($('fl'),f);fill($('list'),l);
+  $('favs').hidden=!f.length;$('none').hidden=!!l.length;
+  $('lt').textContent=q?'Résultats':me?'De la plus proche à la plus loin':'Toutes les stations';
+  $('near').hidden=!me;
+  if(me){const b=all[0];$('nn').textContent=b.n;$('nd').textContent=fmt(b.m);$('ns').textContent='La plus proche, '+[DIR[Math.round(cap(me,b)/45)%8],bikes(b)].filter(Boolean).join(', ');$('ng').href=b.url}
+}
+function state(){
+  $('gps').hidden=!me;if(!me)return;
+  const old=(Date.now()-seen)/1000>60,a=Math.round(me.acc);
+  $('dot').className='dot '+(old?'':a<=30?'ok':'mid');
+  $('acc').textContent=old?'Position ancienne, le GPS ne répond plus':`GPS en direct, à ${a>=1000?fmt(a):a+' m'} près`;
+}
+function say(t,btn){$('msg').textContent=t;$('msg').hidden=!t;$('on').hidden=!btn;if(btn)$('on').textContent=btn}
+function start(){
+  if(!('geolocation' in navigator)){say("Ce navigateur ne donne pas accès au GPS. Ouvre la page dans Chrome.",'');return}
+  if(watch!=null)navigator.geolocation.clearWatch(watch);
+  if(!me)say('Recherche de ta position…','');
+  watch=navigator.geolocation.watchPosition(p=>{
+    me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};seen=Date.now();say('','');draw();state();
+  },e=>{
+    if(e.code===1){me=null;draw();state();say("La position est bloquée. Dans Chrome, touche l'icône à gauche de l'adresse, puis Autorisations, et autorise la position.",'Réessayer')}
+    else if(!me)say(e.code===3?"Le GPS met du temps à répondre. Vérifie que la localisation du téléphone est allumée.":"Position introuvable. Vérifie que la localisation du téléphone est allumée.",'Réessayer');
+  },{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+}
+$('on').onclick=start;$('q').oninput=draw;
+setInterval(state,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!=null){start();live()}});
+navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')start()}).catch(()=>{});
+
+// Vélos en direct : en bonus. Si le flux refuse la page, les distances marchent quand même.
+let ids=null;
+async function live(){
+  try{
+    const get=async f=>{const r=await fetch(GBFS+f);if(!r.ok)throw 0;return (await r.json()).data.stations};
+    if(!ids)ids=new Map((await get('station_information.json')).map(x=>[x.station_id,S.find(s=>meters(s,{lat:x.lat,lon:x.lon})<40)]));
+    for(const x of await get('station_status.json')){const s=ids.get(x.station_id);if(s&&Number.isFinite(x.num_bikes_available))s.bikes=x.num_bikes_available}
+  }catch(e){for(const s of S)s.bikes=null}
+  draw();
+}
+draw();live();setInterval(()=>{if(!document.hidden)live()},60000);
+}
+</script>
+</body>
+</html>
