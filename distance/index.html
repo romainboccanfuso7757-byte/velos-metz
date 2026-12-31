@@ -270,7 +270,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,touch=match
 let C=[],byKey=new Map(),net=null,fond=[],R=null;
 const S={a:null,b:null,m:null,ret:false,np:false,tm:'dep',tv:null,loc:0},to=()=>S.m||S.b;
 /* la même page hors de Claude, là où le navigateur a le droit de lire la position */
-const SITE='https://romainboccanfuso7757-byte.github.io/velos-metz/distance/',canGps=()=>self===top&&isSecureContext&&!!navigator.geolocation;
+const SITE='https://romainboccanfuso7757-byte.github.io/velos-metz/distance/',canGps=()=>self===top&&isSecureContext&&!!navigator.geolocation&&/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 const lien=o=>{const q=new URLSearchParams(o);if(S.b&&!S.b.me)q.set('vers',key(to()));return SITE+'#'+q};let netok;const netpret=new Promise(r=>netok=r);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('dist-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('dist-'+k,JSON.stringify(v))}catch{}}};
 const norm=s=>s.toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bste\b/g,'sainte').replace(/\bst\b/g,'saint').replace(/ s (?=\w)/g,' sur ');
@@ -392,7 +392,7 @@ function calc(map){
   $('ar').setAttribute('aria-pressed',S.ret);$('ar').hidden=!!S.m;$('who').textContent=a&&b?S.m?`Rendez-vous à ${S.m.n}, entre ${a.n} et ${b.n}`:a.n+(S.ret?' ⇄ ':' → ')+b.n:'';
   const say=t=>{$('msg').textContent=t;$('msg').hidden=false},end=()=>{const rl=!!(R&&R.L&&R.L.length);$('go').hidden=!R||!c||c.z===1&&!R.min;$('av').hidden=!rl;goLabel();extra();if(map)draw(true);recents();
     $('cap').innerHTML='';if(R)$('cap').append(el('div',S.m?`Rendez-vous à ${S.m.n}`:$('who').textContent),el('b',R.o?`${dur(R.m1)} et ${dur(R.o.m1)}`:R.min?`${dur(R.min)}, ${kmf(R.km)} km`:`${kmf(R.vo)} km à vol d'oiseau`));mt=setTimeout(mids,map?420:0)};
-  if(S.gm)gpsMsg(S.gm,true);if(S.loc){big();say('Recherche de ta position…');return end()}
+  if(S.gm)gpsMsg(S.gm,true);if(S.loc){big();say('Recherche de ta position… Si ton navigateur le demande, touche «\u00a0Autoriser\u00a0».');return end()}
   if(!a||!b){big();say(a?'Choisis la commune d\'arrivée.':b?'Choisis la commune de départ.':'Choisis deux communes.');return end()}
   if(!S.first&&!a.me&&!S.m)store.set('last',{a:key(a),b:key(b),ret:S.ret,np:S.np});
   if(a===b){big();say('C\'est la même commune : change le départ ou l\'arrivée.');return end()}
